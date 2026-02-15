@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comext AI - Quick Passport</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        @media print { .no-print { display: none; } }
+        .loader {
+            border-top-color: #2563eb;
+            animation: spinner 0.6s linear infinite;
+        }
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+    <!-- Import Map para cargar el SDK de Gemini directamente -->
+    <script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://esm.sh/@google/genai@1.0.1",
+    "react": "https://esm.sh/react@^19.2.4",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "lucide-react": "https://esm.sh/lucide-react@^0.564.0",
+    "react/": "https://esm.sh/react@^19.2.4/"
+  }
+}
+</script>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <!-- Header -->
+    <nav class="bg-white border-b border-slate-200 py-4 no-print">
+        <div class="max-w-5xl mx-auto px-6 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="bg-blue-600 p-1.5 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17h20"/><path d="M10 12h4"/><path d="m14 7-2-2-2 2"/><path d="M12 2v3"/><path d="M12 22v-5"/><path d="M3 12h1"/><path d="M20 12h1"/><path d="M4 12c0-4.4 3.6-8 8-8s8 3.6 8 8-3.6 8-8 8-8-3.6-8-8Z"/></svg>
+                </div>
+                <span class="font-extrabold text-slate-900 tracking-tight">COMEXT TOOLBOX <span class="text-blue-600">AI</span></span>
+            </div>
+            <a href="https://comextoolbox.com" class="text-xs font-bold text-slate-500 hover:text-blue-600 uppercase tracking-widest">Web Oficial</a>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-6 py-10">
+        
+        <!-- Formulario de Entrada -->
+        <section class="mb-10 no-print">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+                <h1 class="text-2xl font-extrabold text-slate-900 mb-2">Generador de Pasaporte Logístico</h1>
+                <p class="text-slate-500 text-sm mb-6">Analiza instantáneamente los requisitos de tu próxima operación comercial.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Mercancía</label>
+                        <input id="product" type="text" placeholder="Ej: Vino tinto" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition-all">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Origen</label>
+                        <input id="origin" type="text" placeholder="Ej: España" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition-all">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Destino</label>
+                        <input id="destination" type="text" placeholder="Ej: China" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition-all">
+                    </div>
+                </div>
+
+                <button id="btnGenerate" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-200 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                    <span id="btnText">GENERAR PASAPORTE</span>
+                    <div id="loader" class="hidden loader w-5 h-5 border-2 border-slate-300 rounded-full"></div>
+                </button>
+            </div>
+        </section>
+
+        <!-- Resultados (El Pasaporte) -->
+        <section id="resultContainer" class="hidden animate-in fade-in slide-in-from-bottom-5 duration-500">
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden" id="passportCard">
+                <!-- Header del Pasaporte -->
+                <div class="bg-slate-900 p-8 text-white flex justify-between items-start">
+                    <div>
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="bg-blue-600 text-[10px] font-black px-2 py-0.5 rounded">PASSPORT v1.0</span>
+                            <span id="riskBadge" class="text-[10px] font-black px-2 py-0.5 rounded">RIESGO BAJO</span>
+                        </div>
+                        <h2 id="resTitle" class="text-3xl font-black uppercase tracking-tight italic">EXPORTACIÓN DE VINO</h2>
+                        <p class="text-slate-400 text-xs font-mono mt-1">ID: <span id="resID">COMEXT-992348</span></p>
+                    </div>
+                    <div class="opacity-30">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                    </div>
+                </div>
+
+                <!-- Cuerpo del Pasaporte -->
+                <div class="p-8 grid grid-cols-1 md:grid-cols-2 gap-10">
+                    <!-- Izquierda: Logística e Incoterm -->
+                    <div class="space-y-8">
+                        <div>
+                            <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                <span class="w-4 h-px bg-slate-200"></span> INCOTERM 2020 SUGERIDO
+                            </h3>
+                            <div class="flex items-baseline gap-3">
+                                <span id="resIncoterm" class="text-5xl font-black text-blue-600">CIF</span>
+                                <span class="text-slate-400 font-medium text-sm">Cost, Insurance & Freight</span>
+                            </div>
+                            <p id="resJustification" class="mt-3 text-slate-600 text-sm leading-relaxed italic">"Ideal para esta ruta marítima ya que protege la carga con seguro obligatorio."</p>
+                        </div>
+
+                        <div>
+                            <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                <span class="w-4 h-px bg-slate-200"></span> PARTIDA ARANCELARIA (HS CODE)
+                            </h3>
+                            <div id="resHS" class="mono text-2xl font-bold bg-slate-50 border border-slate-100 p-4 rounded-xl text-slate-800">
+                                2204.21
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Derecha: Documentación -->
+                    <div class="bg-slate-50 rounded-2xl p-6 border border-slate-100">
+                        <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">DOCUMENTACIÓN REQUERIDA</h3>
+                        <ul id="resDocs" class="space-y-3">
+                            <!-- JS injected items -->
+                        </ul>
+                        
+                        <div class="mt-8 pt-6 border-t border-slate-200">
+                            <div class="flex items-center gap-2 text-blue-600 mb-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                <span class="text-[10px] font-bold uppercase tracking-widest">Consejo del Experto</span>
+                            </div>
+                            <p id="resTip" class="text-xs text-slate-500 leading-normal">Verifica siempre los requisitos fitosanitarios específicos para este destino.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer del Pasaporte -->
+                <div class="px-8 py-4 bg-slate-50 border-t border-slate-100 flex justify-between items-center">
+                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Generated by Comextoolbox AI Engine</span>
+                    <button onclick="window.print()" class="text-[10px] font-bold text-blue-600 hover:underline uppercase tracking-widest no-print">Imprimir Ficha</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Mensaje de Bienvenida / Empty state -->
+        <section id="emptyState" class="text-center py-20">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-blue-50 text-blue-600 rounded-full mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"/></svg>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 mb-2">¿Listo para despegar?</h2>
+            <p class="text-slate-500 max-w-xs mx-auto text-sm">Introduce los detalles de tu mercancía arriba para obtener un análisis técnico en segundos.</p>
+        </section>
+
+    </main>
+
+    <script type="module">
+        import { GoogleGenAI } from "@google/genai";
+
+        // Referencias UI
+        const productInput = document.getElementById('product');
+        const originInput = document.getElementById('origin');
+        const destinationInput = document.getElementById('destination');
+        const btnGenerate = document.getElementById('btnGenerate');
+        const loader = document.getElementById('loader');
+        const btnText = document.getElementById('btnText');
+        const resultContainer = document.getElementById('resultContainer');
+        const emptyState = document.getElementById('emptyState');
+
+        // Función Principal
+        async function runAnalysis() {
+            const product = productInput.value.trim();
+            const origin = originInput.value.trim();
+            const destination = destinationInput.value.trim();
+
+            if (!product || !origin || !destination) {
+                alert('Por favor completa todos los campos.');
+                return;
+            }
+
+            // Estado de carga
+            btnGenerate.disabled = true;
+            loader.classList.remove('hidden');
+            btnText.classList.add('hidden');
+
+            try {
+                const ai = new GoogleGenAI({ apiKey: "[[API_KEY]]" }); // El sistema inyectará la clave aquí automáticamente
+                
+                const prompt = `Analiza una operación de comercio exterior para exportar "${product}" desde "${origin}" hasta "${destination}". 
+                Responde EXCLUSIVAMENTE en formato JSON con la siguiente estructura:
+                {
+                    "title": "Nombre corto de la operación",
+                    "incoterm": "Código de 3 letras",
+                    "incotermName": "Significado del incoterm",
+                    "justification": "Frase corta de por qué este incoterm",
+                    "hsCode": "Código arancelario sugerido",
+                    "docs": ["doc1", "doc2", "doc3", "doc4"],
+                    "risk": "Bajo, Medio o Alto",
+                    "tip": "Consejo breve"
+                }`;
+
+                const response = await ai.models.generateContent({
+                    model: 'gemini-3-flash-preview',
+                    contents: prompt,
+                    config: {
+                        responseMimeType: "application/json",
+                        systemInstruction: "Eres un consultor experto en comercio exterior para Comextoolbox.com. Tu tono es técnico, profesional y directo."
+                    }
+                });
+
+                const data = JSON.parse(response.text);
+                updateUI(data);
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al conectar con la IA. Por favor intenta de nuevo.');
+            } finally {
+                btnGenerate.disabled = false;
+                loader.classList.add('hidden');
+                btnText.classList.remove('hidden');
+            }
+        }
+
+        function updateUI(data) {
+            // Mostrar contenedor
+            emptyState.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+
+            // Inyectar datos
+            document.getElementById('resTitle').textContent = data.title;
+            document.getElementById('resIncoterm').textContent = data.incoterm;
+            document.querySelector('#resIncoterm + span').textContent = data.incotermName;
+            document.getElementById('resJustification').textContent = `"${data.justification}"`;
+            document.getElementById('resHS').textContent = data.hsCode;
+            document.getElementById('resTip').textContent = data.tip;
+            document.getElementById('resID').textContent = 'COMEXT-' + Math.floor(Math.random() * 900000 + 100000);
+
+            // Badge de riesgo
+            const riskBadge = document.getElementById('riskBadge');
+            riskBadge.textContent = `RIESGO ${data.risk.toUpperCase()}`;
+            const riskColors = {
+                'Bajo': 'bg-green-500 text-white',
+                'Medio': 'bg-amber-500 text-white',
+                'Alto': 'bg-red-500 text-white'
+            };
+            riskBadge.className = `text-[10px] font-black px-2 py-0.5 rounded ${riskColors[data.risk] || 'bg-slate-500'}`;
+
+            // Lista de documentos
+            const docsList = document.getElementById('resDocs');
+            docsList.innerHTML = data.docs.map(doc => `
+                <li class="flex items-center gap-3 text-sm text-slate-700 font-medium">
+                    <div class="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
+                    ${doc}
+                </li>
+            `).join('');
+
+            // Scroll suave al resultado
+            resultContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Event Listeners
+        btnGenerate.addEventListener('click', runAnalysis);
+        
+        // Soporte para tecla Enter
+        [productInput, originInput, destinationInput].forEach(el => {
+            el.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') runAnalysis();
+            });
+        });
+    </script>
+</body>
+</html>
